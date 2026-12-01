@@ -7,7 +7,7 @@ import dev.slne.surf.api.minestom.command.dsl.literalArgument
 import dev.slne.surf.api.core.messages.adventure.hasPermission
 import dev.slne.surf.api.core.messages.adventure.sendText
 import dev.slne.surf.api.core.util.logger
-import dev.slne.surf.core.api.minestom.command.argument.surfOfflinePlayerArgument
+import dev.slne.surf.core.api.minestom.command.argument.offlinePlayerArgument
 import dev.slne.surf.transaction.api.currency.Currency
 import dev.slne.surf.transaction.api.transaction.TransactionResult
 import dev.slne.surf.transaction.api.transaction.data.TransactionData
@@ -28,7 +28,7 @@ private val log = logger()
 fun Argument<String>.transactionRemoveCommand() = literalArgument("remove") {
     withPermission(TransactionPermissions.TRANSACTION_ADMIN_REMOVE)
 
-    surfOfflinePlayerArgument("player") {
+    offlinePlayerArgument("player") {
         currencyArgument("currency", includeDisabled = true) {
             doubleArgument("amount", min = 1.0) {
                 anyExecutorSuspend { sender, args ->

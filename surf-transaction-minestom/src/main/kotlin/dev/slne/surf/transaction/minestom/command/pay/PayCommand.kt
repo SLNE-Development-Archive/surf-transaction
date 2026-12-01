@@ -5,7 +5,7 @@ import dev.slne.surf.api.minestom.command.dsl.commandTree
 import dev.slne.surf.api.minestom.command.dsl.doubleArgument
 import dev.slne.surf.api.minestom.command.dsl.playerExecutorSuspend
 import dev.slne.surf.api.core.util.logger
-import dev.slne.surf.core.api.minestom.command.argument.surfOfflinePlayerArgument
+import dev.slne.surf.core.api.minestom.command.argument.offlinePlayerArgument
 import dev.slne.surf.transaction.api.currency.Currency
 import dev.slne.surf.transaction.api.transaction.TransactionResult
 import dev.slne.surf.transaction.api.user.TransactionUser
@@ -27,7 +27,7 @@ fun payCommand() = commandTree("pay") {
     withPermission(TransactionPermissions.PAY)
     withAliases("bezahlen", "überweisen")
 
-    surfOfflinePlayerArgument("receiver") {
+    offlinePlayerArgument("receiver") {
         doubleArgument("amount", min = PayAmount.MINIMUM, max = PayAmount.MAXIMUM) {
             playerExecutorSuspend { sender, args ->
                 pay(

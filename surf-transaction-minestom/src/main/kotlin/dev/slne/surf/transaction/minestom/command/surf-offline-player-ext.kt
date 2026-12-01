@@ -3,7 +3,7 @@ package dev.slne.surf.transaction.minestom.command
 import dev.slne.surf.api.minestom.command.CommandAPI
 import dev.slne.surf.api.minestom.command.executor.CommandArguments
 import dev.slne.surf.api.core.messages.adventure.buildText
-import dev.slne.surf.core.api.common.player.SurfPlayer
+import dev.slne.surf.core.api.player.SurfPlayer
 import kotlinx.coroutines.Deferred
 import java.util.UUID
 
