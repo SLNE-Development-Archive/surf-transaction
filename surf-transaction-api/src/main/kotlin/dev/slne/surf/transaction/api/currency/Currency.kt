@@ -52,6 +52,18 @@ interface Currency : ComponentLike {
     val enabled: Boolean
 
     /**
+     * Whether amounts of this currency may be transferred between accounts.
+     *
+     * When `false`, every transfer (`transfer`, `beginTransfer`, `withPendingTransfer`, ... and
+     * therefore `/pay`) fails with [dev.slne.surf.transaction.api.transaction.TransactionResult.TransfersLocked]
+     * or [dev.slne.surf.transaction.api.transaction.PendingTransactionResult.TransfersLocked].
+     * Deposits and withdrawals are not affected. Premium currencies that are only bought with real
+     * money and spent on the server are typically locked.
+     */
+    val transferable: Boolean
+        get() = true
+
+    /**
      * The textual symbol of this currency (e.g. "$", "€", "¥").
      *
      * This value must not exceed [CURRENCY_SYMBOL_MAX_LENGTH] characters.

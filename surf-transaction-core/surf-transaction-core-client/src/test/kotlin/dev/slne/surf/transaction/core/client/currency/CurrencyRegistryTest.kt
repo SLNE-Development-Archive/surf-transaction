@@ -140,6 +140,68 @@ class CurrencyRegistryTest {
         assertSame(updated.byName("taler"), updated.defaultCurrency)
     }
 
+    @Test
+    fun `locking transfers updates only that currency`() {
+        val default = currency("taler", default = true)
+        val other = currency("funken")
+        val registry = CurrencyRegistry(listOf(default, other), default)
+
+        val updated = checkNotNull(registry.withTransferable("FUNKEN", false))
+
+        assertFalse(checkNotNull(updated.byName("funken")).transferable)
+        assertTrue(checkNotNull(updated.byName("taler")).transferable)
+        assertSame(default, updated.defaultCurrency)
+        assertEquals(2, updated.currencies.size)
+    }
+
+    @Test
+    fun `unlocking transfers restores the transferable state`() {
+        val default = currency("taler", default = true)
+        val locked = currency("funken").copy(transferable = false)
+        val registry = CurrencyRegistry(listOf(default, locked), default)
+
+        val updated = checkNotNull(registry.withTransferable("funken", true))
+
+        assertTrue(checkNotNull(updated.byName("funken")).transferable)
+    }
+
+    @Test
+    fun `setting the current transferable state keeps the registry unchanged`() {
+        val default = currency("taler", default = true)
+        val registry = CurrencyRegistry(listOf(default), default)
+
+        assertSame(registry, registry.withTransferable("taler", true))
+    }
+
+    @Test
+    fun `locking transfers of an unknown currency reports no change`() {
+        val default = currency("taler", default = true)
+
+        assertNull(CurrencyRegistry(listOf(default), default).withTransferable("funken", false))
+    }
+
+    @Test
+    fun `locking transfers of the default currency keeps the default reference consistent`() {
+        val default = currency("taler", default = true)
+        val registry = CurrencyRegistry(listOf(default), default)
+
+        val updated = checkNotNull(registry.withTransferable("taler", false))
+
+        assertSame(updated.byName("taler"), updated.defaultCurrency)
+        assertFalse(updated.defaultCurrency.transferable)
+    }
+
+    @Test
+    fun `locking transfers keeps the enabled state`() {
+        val default = currency("taler", default = true)
+        val disabled = currency("funken").copy(enabled = false)
+        val registry = CurrencyRegistry(listOf(default, disabled), default)
+
+        val updated = checkNotNull(registry.withTransferable("funken", false))
+
+        assertFalse(checkNotNull(updated.byName("funken")).enabled)
+    }
+
     private fun currency(name: String, default: Boolean = false) = CurrencyImpl(
         name = name,
         displayName = Component.text(name),

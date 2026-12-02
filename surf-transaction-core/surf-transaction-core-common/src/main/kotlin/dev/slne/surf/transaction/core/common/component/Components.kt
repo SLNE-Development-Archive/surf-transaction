@@ -14,6 +14,7 @@ import dev.slne.surf.transaction.core.common.currency.CurrencyCreateResult
 import dev.slne.surf.transaction.core.common.currency.CurrencyDefaultResult
 import dev.slne.surf.transaction.core.common.currency.CurrencyEnabledResult
 import dev.slne.surf.transaction.core.common.currency.CurrencyImpl
+import dev.slne.surf.transaction.core.common.currency.CurrencyTransferableResult
 import java.util.*
 import dev.slne.surf.transaction.api.account.Account as ApiAccount
 
@@ -214,6 +215,33 @@ object Components {
                     error("Die Standardwährung ")
                     append(currency)
                     error(" kann nicht deaktiviert werden")
+                }
+            }
+        }
+
+        fun formatCurrencyTransferableResult(
+            currency: CurrencyImpl,
+            transferable: Boolean,
+            result: CurrencyTransferableResult
+        ) = buildText {
+            when (result) {
+                CurrencyTransferableResult.SUCCESS -> {
+                    appendSuccessPrefix()
+                    append(currency)
+                    success(
+                        if (transferable) {
+                            " kann nun zwischen Spielern überwiesen werden"
+                        } else {
+                            " kann nun nicht mehr zwischen Spielern überwiesen werden"
+                        }
+                    )
+                }
+
+                CurrencyTransferableResult.NOT_FOUND -> {
+                    appendErrorPrefix()
+                    error("Die Währung ")
+                    append(currency)
+                    error(" wurde nicht gefunden")
                 }
             }
         }

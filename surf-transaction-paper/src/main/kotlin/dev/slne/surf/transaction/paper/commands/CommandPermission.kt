@@ -15,6 +15,9 @@ object CommandPermission : PermissionRegistry() {
     val CURRENCY_ADMIN_LIST = create(TransactionPermissions.CURRENCY_ADMIN_LIST)
     val CURRENCY_ADMIN_ENABLE = create(TransactionPermissions.CURRENCY_ADMIN_ENABLE)
     val CURRENCY_ADMIN_DISABLE = create(TransactionPermissions.CURRENCY_ADMIN_DISABLE)
+    val CURRENCY_ADMIN_LOCK_TRANSFERS = create(TransactionPermissions.CURRENCY_ADMIN_LOCK_TRANSFERS)
+    val CURRENCY_ADMIN_UNLOCK_TRANSFERS =
+        create(TransactionPermissions.CURRENCY_ADMIN_UNLOCK_TRANSFERS)
 
     val PAY = create(TransactionPermissions.PAY)
 
@@ -22,6 +25,7 @@ object CommandPermission : PermissionRegistry() {
     val TRANSACTION_ADMIN = create(TransactionPermissions.TRANSACTION_ADMIN)
     val TRANSACTION_ADMIN_ADD = create(TransactionPermissions.TRANSACTION_ADMIN_ADD)
     val TRANSACTION_ADMIN_REMOVE = create(TransactionPermissions.TRANSACTION_ADMIN_REMOVE)
+    val TRANSACTION_ADMIN_DEPOSIT = create(TransactionPermissions.TRANSACTION_ADMIN_DEPOSIT)
 
     val ACCOUNT = create(TransactionPermissions.ACCOUNT)
     val ACCOUNT_INFO = create(TransactionPermissions.ACCOUNT_INFO)

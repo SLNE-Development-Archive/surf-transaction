@@ -73,6 +73,16 @@ internal object TransactionRules {
     ): Boolean = !currencyEnabled && !transactions.all(TransactionImpl::ignoreDisabledCurrency)
 
     /**
+     * Returns whether a write of [transactions] must be rejected because it moves money between
+     * two accounts while the currency does not allow transfers. Deposits and withdrawals (no
+     * sender account) are never affected.
+     */
+    fun rejectsLockedTransfer(
+        currencyTransferable: Boolean,
+        transactions: List<TransactionImpl>
+    ): Boolean = !currencyTransferable && transactions.any { it.senderAccountId != null }
+
+    /**
      * Whether adding [amount] to [availableBalance] keeps the account at or above the currency's
      * [minimumAmount].
      */

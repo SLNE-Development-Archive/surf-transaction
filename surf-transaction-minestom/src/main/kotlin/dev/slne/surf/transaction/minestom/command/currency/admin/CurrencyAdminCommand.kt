@@ -6,6 +6,8 @@ import dev.slne.surf.transaction.core.client.command.TransactionPermissions
 import dev.slne.surf.transaction.minestom.command.currency.admin.subcommands.currencyCreateCommand
 import dev.slne.surf.transaction.minestom.command.currency.admin.subcommands.currencyDisableCommand
 import dev.slne.surf.transaction.minestom.command.currency.admin.subcommands.currencyEnableCommand
+import dev.slne.surf.transaction.minestom.command.currency.admin.subcommands.currencyLockTransfersCommand
+import dev.slne.surf.transaction.minestom.command.currency.admin.subcommands.currencyUnlockTransfersCommand
 import dev.slne.surf.transaction.minestom.command.currency.admin.subcommands.currencyMakeDefaultCommand
 import dev.slne.surf.transaction.minestom.command.currency.admin.subcommands.listCurrenciesCommand
 
@@ -15,5 +17,7 @@ fun CommandTree.currencyAdminCommand() = literalArgument("admin") {
     currencyMakeDefaultCommand()
     currencyEnableCommand()
     currencyDisableCommand()
+    currencyLockTransfersCommand()
+    currencyUnlockTransfersCommand()
     listCurrenciesCommand()
 }

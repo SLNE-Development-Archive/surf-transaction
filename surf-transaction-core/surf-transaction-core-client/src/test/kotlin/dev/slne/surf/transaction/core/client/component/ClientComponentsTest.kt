@@ -110,6 +110,7 @@ class ClientComponentsTest {
         override val name = "taler"
         override val displayName: Component = Component.text("Taler")
         override val defaultCurrency = false
+        override val enabled = true
         override val symbol = "T"
         override val symbolDisplay: Component = Component.text("Taler")
         override val scale = CurrencyScale.DECIMAL_2

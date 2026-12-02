@@ -11,6 +11,7 @@ import dev.slne.surf.transaction.core.common.currency.CurrencyCreateResult
 import dev.slne.surf.transaction.core.common.currency.CurrencyDefaultResult
 import dev.slne.surf.transaction.core.common.currency.CurrencyEnabledResult
 import dev.slne.surf.transaction.core.common.currency.CurrencyImpl
+import dev.slne.surf.transaction.core.common.currency.CurrencyTransferableResult
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.singleOrNull
 import kotlinx.coroutines.flow.toList
@@ -110,6 +111,25 @@ class CurrencyRepositoryImpl : CurrencyRepository {
         CurrencyEnabledResult.SUCCESS
     }
 
+    override suspend fun setCurrencyTransferable(
+        currencyName: String,
+        transferable: Boolean
+    ): CurrencyTransferableResult = suspendTransaction {
+        val targetRow = CurrencyTable
+            .select(CurrencyTable.id)
+            .where { CurrencyTable.name eq currencyName }
+            .limit(1)
+            .forUpdate()
+            .singleOrNull()
+            ?: return@suspendTransaction CurrencyTransferableResult.NOT_FOUND
+
+        CurrencyTable.update({ CurrencyTable.id eq targetRow[CurrencyTable.id] }) {
+            it[CurrencyTable.transferable] = transferable
+        }
+
+        CurrencyTransferableResult.SUCCESS
+    }
+
     override suspend fun isCurrencyEnabled(
         currencyName: String
     ): Boolean? = suspendTransaction(readOnly = true) {
@@ -129,7 +149,8 @@ class CurrencyRepositoryImpl : CurrencyRepository {
         scale = row[CurrencyTable.scale],
         defaultCurrency = row[CurrencyTable.defaultCurrency],
         minimumAmount = row[CurrencyTable.minimumAmount],
-        enabled = row[CurrencyTable.enabled]
+        enabled = row[CurrencyTable.enabled],
+        transferable = row[CurrencyTable.transferable]
     )
 
     private fun CurrencyTable.insertCurrency(currency: CurrencyImpl, stm: UpdateBuilder<*>) {
@@ -141,5 +162,6 @@ class CurrencyRepositoryImpl : CurrencyRepository {
         stm[defaultCurrency] = currency.defaultCurrency
         stm[minimumAmount] = currency.minimumAmount
         stm[enabled] = currency.enabled
+        stm[transferable] = currency.transferable
     }
 }

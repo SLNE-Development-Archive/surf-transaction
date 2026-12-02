@@ -6,6 +6,7 @@ import dev.slne.surf.api.minestom.command.dsl.anyExecutorSuspend
 import dev.slne.surf.api.minestom.command.dsl.doubleArgument
 import dev.slne.surf.api.minestom.command.dsl.literalArgument
 import dev.slne.surf.api.minestom.command.dsl.stringArgument
+import dev.slne.surf.api.minestom.command.dsl.textArgument
 import dev.slne.surf.api.core.messages.adventure.sendText
 import dev.slne.surf.api.minestom.command.args.miniMessageArgument
 import dev.slne.surf.transaction.api.currency.Currency
@@ -25,7 +26,8 @@ fun Argument<String>.currencyCreateCommand() = literalArgument("create") {
 
     stringArgument("name") {
         currencyScaleArgument("scale") {
-            stringArgument("symbol") {
+            // Text (quotable) so symbols such as "✦" can be entered
+            textArgument("symbol") {
                 doubleArgument("minimumAmount") {
                     miniMessageArgument("displayName") {
                         miniMessageArgument("symbolDisplay") {

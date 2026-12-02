@@ -18,7 +18,8 @@ data class CurrencyImpl(
     override val scale: CurrencyScale,
     override val minimumAmount: @Contextual BigDecimal = BigDecimal.ZERO,
     override val defaultCurrency: Boolean = false,
-    override val enabled: Boolean = true
+    override val enabled: Boolean = true,
+    override val transferable: Boolean = true
 ) : Currency {
     override fun format(amount: BigDecimal, color: TextColor): Component {
         return buildText {

@@ -6,6 +6,7 @@ import dev.jorel.commandapi.kotlindsl.argument
 import dev.jorel.commandapi.kotlindsl.doubleArgument
 import dev.jorel.commandapi.kotlindsl.literalArgument
 import dev.jorel.commandapi.kotlindsl.stringArgument
+import dev.jorel.commandapi.kotlindsl.textArgument
 import dev.slne.surf.api.core.messages.adventure.sendText
 import dev.slne.surf.api.paper.command.args.MiniMessageArgument
 import dev.slne.surf.api.paper.command.executors.anyExecutorSuspend
@@ -26,7 +27,8 @@ fun Argument<*>.currencyCreateCommand() = literalArgument("create") {
 
     stringArgument("name") {
         currencyScaleArgument("scale") {
-            stringArgument("symbol") {
+            // Text (quotable) so symbols such as "✦" can be entered
+            textArgument("symbol") {
                 doubleArgument("minimumAmount") {
                     argument(MiniMessageArgument("displayName")) {
                         argument(MiniMessageArgument("symbolDisplay")) {

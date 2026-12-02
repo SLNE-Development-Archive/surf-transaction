@@ -62,4 +62,14 @@ sealed class PendingTransactionResult {
      */
     @Serializable
     data class CurrencyDisabled(val currencyName: String) : PendingTransactionResult()
+
+    /**
+     * The currency does not allow transfers between accounts
+     * ([dev.slne.surf.transaction.api.currency.Currency.transferable] is `false`).
+     * Nothing was reserved.
+     *
+     * @property currencyName the technical name of the transfer-locked currency
+     */
+    @Serializable
+    data class TransfersLocked(val currencyName: String) : PendingTransactionResult()
 }

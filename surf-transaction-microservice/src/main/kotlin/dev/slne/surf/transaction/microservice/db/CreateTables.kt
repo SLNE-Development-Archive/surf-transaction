@@ -9,13 +9,16 @@ import dev.slne.surf.transaction.microservice.db.transaction.table.TransactionDa
 import dev.slne.surf.transaction.microservice.db.transaction.table.TransactionTable
 
 object CreateTables {
-    suspend fun create() = suspendTransaction {
-        SchemaUtils.create(
-            AccountTable,
-            AccountMemberTable,
-            CurrencyTable,
-            TransactionTable,
-            TransactionDataTable
-        )
+    suspend fun create() {
+        suspendTransaction {
+            SchemaUtils.create(
+                AccountTable,
+                AccountMemberTable,
+                CurrencyTable,
+                TransactionTable,
+                TransactionDataTable
+            )
+        }
+        SchemaMigrations.migrate()
     }
 }

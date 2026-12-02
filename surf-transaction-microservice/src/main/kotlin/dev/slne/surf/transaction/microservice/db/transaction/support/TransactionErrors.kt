@@ -3,6 +3,7 @@ package dev.slne.surf.transaction.microservice.db.transaction.support
 import dev.slne.surf.api.core.util.SerializableError
 import dev.slne.surf.api.core.util.toSerializableError
 import dev.slne.surf.database.libs.io.r2dbc.spi.R2dbcDataIntegrityViolationException
+import dev.slne.surf.transaction.core.common.transaction.ExternalDeposits
 import java.util.*
 
 internal object TransactionErrors {
@@ -27,6 +28,17 @@ internal object TransactionErrors {
         "TRANSACTION_CONSTRAINT_VIOLATION",
         "The transaction violates a database constraint${violation.sqlStateSuffix()}",
         violation.toSerializableError()
+    )
+
+    fun invalidExternalDeposit() = SerializableError(
+        "INVALID_EXTERNAL_DEPOSIT",
+        "External deposits need a positive amount and a reference of 1-" +
+                "${ExternalDeposits.MAX_REFERENCE_LENGTH} characters without whitespace"
+    )
+
+    fun unexpectedWriteOutcome(outcome: Any) = SerializableError(
+        "UNEXPECTED_WRITE_OUTCOME",
+        "Unexpected write outcome $outcome"
     )
 
     fun unexpected(cause: Exception) = SerializableError(
