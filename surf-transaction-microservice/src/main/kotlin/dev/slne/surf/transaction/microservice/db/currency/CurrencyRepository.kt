@@ -5,6 +5,7 @@ import dev.slne.surf.transaction.core.common.currency.CurrencyCreateResult
 import dev.slne.surf.transaction.core.common.currency.CurrencyDefaultResult
 import dev.slne.surf.transaction.core.common.currency.CurrencyEnabledResult
 import dev.slne.surf.transaction.core.common.currency.CurrencyImpl
+import dev.slne.surf.transaction.core.common.currency.CurrencyTransferableResult
 
 interface CurrencyRepository {
 
@@ -15,6 +16,10 @@ interface CurrencyRepository {
     suspend fun createCurrency(currency: CurrencyImpl): CurrencyCreateResult
     suspend fun makeDefaultCurrency(currencyName: String): CurrencyDefaultResult
     suspend fun setCurrencyEnabled(currencyName: String, enabled: Boolean): CurrencyEnabledResult
+    suspend fun setCurrencyTransferable(
+        currencyName: String,
+        transferable: Boolean
+    ): CurrencyTransferableResult
 
     /**
      * Returns whether the currency [currencyName] is enabled, or `null` if it does not exist.

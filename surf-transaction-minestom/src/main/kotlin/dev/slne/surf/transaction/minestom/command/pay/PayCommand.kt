@@ -50,6 +50,10 @@ private suspend fun pay(
     }
 
     val currency = Currency.default()
+    if (!currency.transferable) {
+        sender.sendMessage(ClientComponents.CurrencyMessages.transfersLocked(currency))
+        return
+    }
 
     val receiverName = Components.usernameOrUuid(receiverUuid)
     val formattedAmount = currency.format(amount)
@@ -85,6 +89,9 @@ private suspend fun pay(
 
         is TransactionResult.CurrencyDisabled ->
             sender.sendMessage(ClientComponents.CurrencyMessages.disabled(currency))
+
+        is TransactionResult.TransfersLocked ->
+            sender.sendMessage(ClientComponents.CurrencyMessages.transfersLocked(currency))
 
         is TransactionResult.DatabaseError -> handleError(sender, result)
     }

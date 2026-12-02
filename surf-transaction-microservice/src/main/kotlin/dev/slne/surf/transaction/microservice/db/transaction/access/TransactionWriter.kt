@@ -71,9 +71,10 @@ internal class TransactionWriter(private val reader: TransactionReader) {
      * could be counted against the balance twice. A minimum violation is raised as an exception so
      * the surrounding database transaction rolls back every inserted row.
      *
-     * The disabled-currency check runs before any insert, so a retry of a write stored before the
-     * currency was disabled returns [TransactionWriteResult.CurrencyDisabled] instead of the
-     * idempotent success.
+     * The disabled-currency and transfer-lock checks run before any insert, so a retry of a write
+     * stored before the currency was disabled or locked returns
+     * [TransactionWriteResult.CurrencyDisabled] or [TransactionWriteResult.TransfersLocked] instead
+     * of the idempotent success.
      */
     private suspend fun insertAll(
         transactions: List<TransactionImpl>,
@@ -85,6 +86,9 @@ internal class TransactionWriter(private val reader: TransactionReader) {
         val context = writeContext(transactions) ?: return UnknownAccountOrCurrency
         if (TransactionRules.rejectsDisabledCurrency(context.currencyEnabled, transactions)) {
             return TransactionWriteResult.CurrencyDisabled(transactions.first().currencyName)
+        }
+        if (TransactionRules.rejectsLockedTransfer(context.currencyTransferable, transactions)) {
+            return TransactionWriteResult.TransfersLocked(transactions.first().currencyName)
         }
         val expiresAt = timeoutMillis?.let(context.now::plusMillis)
         val operationId = transactions.first().identifier
@@ -125,7 +129,7 @@ internal class TransactionWriter(private val reader: TransactionReader) {
                 && stored.belongsToSingleOperation()
 
         if (isRetryOfSameWrite) {
-            TransactionWriteResult.Written(snapshots)
+            TransactionWriteResult.Written(snapshots, replayed = true)
         } else {
             TransactionWriteResult.IdentifierConflict(attempted.first().identifier)
         }
@@ -215,7 +219,12 @@ internal class TransactionWriter(private val reader: TransactionReader) {
         if (accountRows.size != accountIds.size) return null
 
         val currencyRow = CurrencyTable
-            .select(CurrencyTable.id, CurrencyTable.minimumAmount, CurrencyTable.enabled)
+            .select(
+                CurrencyTable.id,
+                CurrencyTable.minimumAmount,
+                CurrencyTable.enabled,
+                CurrencyTable.transferable
+            )
             .where { CurrencyTable.name eq currencyName }
             .limit(1)
             .singleOrNull()
@@ -228,6 +237,7 @@ internal class TransactionWriter(private val reader: TransactionReader) {
             currencyId = currencyRow[CurrencyTable.id],
             minimumAmount = currencyRow[CurrencyTable.minimumAmount],
             currencyEnabled = currencyRow[CurrencyTable.enabled],
+            currencyTransferable = currencyRow[CurrencyTable.transferable],
             now = accountRows.first()[CurrentTimestamp]
         )
     }
@@ -243,6 +253,7 @@ internal class TransactionWriter(private val reader: TransactionReader) {
                 AccountTable.accountId,
                 CurrencyTable.id,
                 CurrencyTable.enabled,
+                CurrencyTable.transferable,
                 CurrentTimestamp
             )
             .where {
@@ -263,6 +274,7 @@ internal class TransactionWriter(private val reader: TransactionReader) {
             // No minimum-balance check is needed, so the currency's minimum is irrelevant
             minimumAmount = BigDecimal.ZERO,
             currencyEnabled = firstRow[CurrencyTable.enabled],
+            currencyTransferable = firstRow[CurrencyTable.transferable],
             now = firstRow[CurrentTimestamp]
         )
     }
@@ -358,8 +370,16 @@ internal class TransactionWriter(private val reader: TransactionReader) {
 /** Outcome of a write attempt, mapped to the API result types by the repository. */
 internal sealed interface TransactionWriteResult {
 
-    /** All rows are durable; [transactions] are the stored snapshots in input order. */
-    data class Written(val transactions: List<TransactionImpl>) : TransactionWriteResult
+    /**
+     * All rows are durable; [transactions] are the stored snapshots in input order.
+     *
+     * [replayed] is `true` when nothing was inserted because an identical write with the same
+     * identifiers had already been stored (idempotent retry).
+     */
+    data class Written(
+        val transactions: List<TransactionImpl>,
+        val replayed: Boolean = false
+    ) : TransactionWriteResult
 
     /** The debited account would fall below the currency minimum; nothing was written. */
     data object InsufficientFunds : TransactionWriteResult
@@ -369,6 +389,9 @@ internal sealed interface TransactionWriteResult {
 
     /** The currency is disabled and not every transaction bypasses it; nothing was written. */
     data class CurrencyDisabled(val currencyName: String) : TransactionWriteResult
+
+    /** The write transfers between accounts but the currency forbids it; nothing was written. */
+    data class TransfersLocked(val currencyName: String) : TransactionWriteResult
 
     /** [identifier] already belongs to a transaction with different data or state. */
     data class IdentifierConflict(val identifier: UUID) : TransactionWriteResult
@@ -384,6 +407,7 @@ private data class WriteContext(
     val currencyId: EntityID<ULong>,
     val minimumAmount: BigDecimal,
     val currencyEnabled: Boolean,
+    val currencyTransferable: Boolean,
     val now: Instant
 )
 

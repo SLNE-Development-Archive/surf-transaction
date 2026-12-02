@@ -16,6 +16,8 @@ object TransactionPermissions {
     const val CURRENCY_ADMIN_LIST = "$CURRENCY_ADMIN.list"
     const val CURRENCY_ADMIN_ENABLE = "$CURRENCY_ADMIN.enable"
     const val CURRENCY_ADMIN_DISABLE = "$CURRENCY_ADMIN.disable"
+    const val CURRENCY_ADMIN_LOCK_TRANSFERS = "$CURRENCY_ADMIN.lock-transfers"
+    const val CURRENCY_ADMIN_UNLOCK_TRANSFERS = "$CURRENCY_ADMIN.unlock-transfers"
 
     const val PAY = "$PREFIX.pay"
 
@@ -23,6 +25,7 @@ object TransactionPermissions {
     const val TRANSACTION_ADMIN = "$TRANSACTION.admin"
     const val TRANSACTION_ADMIN_ADD = "$TRANSACTION_ADMIN.add"
     const val TRANSACTION_ADMIN_REMOVE = "$TRANSACTION_ADMIN.remove"
+    const val TRANSACTION_ADMIN_DEPOSIT = "$TRANSACTION_ADMIN.deposit"
 
     fun TRANSACTION_ADMIN_CURRENCY(currencyName: String) = "$TRANSACTION_ADMIN.$currencyName"
 

@@ -11,15 +11,18 @@ import dev.slne.surf.transaction.core.client.redis.RedisService
 import dev.slne.surf.transaction.core.client.redis.events.currency.ChangedDefaultCurrencyEvent
 import dev.slne.surf.transaction.core.client.redis.events.currency.CurrencyCreatedEvent
 import dev.slne.surf.transaction.core.client.redis.events.currency.CurrencyEnabledChangedEvent
+import dev.slne.surf.transaction.core.client.redis.events.currency.CurrencyTransferableChangedEvent
 import dev.slne.surf.transaction.core.common.currency.CoreCurrencyService
 import dev.slne.surf.transaction.core.common.currency.CurrencyCreateResult
 import dev.slne.surf.transaction.core.common.currency.CurrencyDefaultResult
 import dev.slne.surf.transaction.core.common.currency.CurrencyEnabledResult
 import dev.slne.surf.transaction.core.common.currency.CurrencyImpl
+import dev.slne.surf.transaction.core.common.currency.CurrencyTransferableResult
 import dev.slne.surf.transaction.core.common.protocol.currency.create.CreateCurrencyRequestPacket
 import dev.slne.surf.transaction.core.common.protocol.currency.findAllOrCreateDefault.FindAllCurrenciesAndCreateDefaultCurrencyIfMissingRequestPacket
 import dev.slne.surf.transaction.core.common.protocol.currency.makeDefaultCurrency.MakeDefaultCurrencyRequestPacket
 import dev.slne.surf.transaction.core.common.protocol.currency.setEnabled.SetCurrencyEnabledRequestPacket
+import dev.slne.surf.transaction.core.common.protocol.currency.setTransferable.SetCurrencyTransferableRequestPacket
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -89,6 +92,13 @@ class CurrencyServiceImpl : CoreCurrencyService {
         registry.updateAndGet { current -> current.withEnabled(name, enabled) ?: current }
     }
 
+    fun updateCurrencyTransferable(name: String, transferable: Boolean) {
+        loadedRegistry()
+        registry.updateAndGet { current ->
+            current.withTransferable(name, transferable) ?: current
+        }
+    }
+
     override suspend fun createCurrency(currency: CurrencyImpl): CurrencyCreateResult {
         require(!currency.defaultCurrency) { "Cannot create default currency. Use makeDefaultCurrency() instead." }
         validateCurrency(currency)?.let { return it }
@@ -145,6 +155,21 @@ class CurrencyServiceImpl : CoreCurrencyService {
 
         if (result == CurrencyEnabledResult.SUCCESS) {
             RedisService.publish(CurrencyEnabledChangedEvent(currency.name, enabled)).await()
+        }
+
+        return result
+    }
+
+    override suspend fun setCurrencyTransferable(
+        currency: CurrencyImpl,
+        transferable: Boolean
+    ): CurrencyTransferableResult {
+        val request = SetCurrencyTransferableRequestPacket(currency.name, transferable)
+        val (result) = rabbitApi.sendRequest(request)
+
+        if (result == CurrencyTransferableResult.SUCCESS) {
+            RedisService.publish(CurrencyTransferableChangedEvent(currency.name, transferable))
+                .await()
         }
 
         return result
@@ -208,6 +233,25 @@ internal class CurrencyRegistry(
         if (target.enabled == enabled) return this
 
         val updatedTarget = target.copy(enabled = enabled)
+        val updated = ObjectArrayList(ordered)
+        updated[targetIndex] = updatedTarget
+
+        val newDefault = if (target === defaultCurrency) updatedTarget else defaultCurrency
+        return CurrencyRegistry(updated, newDefault)
+    }
+
+    /**
+     * Returns a registry in which the currency [name] has the given [transferable] state, this
+     * registry if nothing changes, or `null` if no such currency exists.
+     */
+    fun withTransferable(name: String, transferable: Boolean): CurrencyRegistry? {
+        val targetIndex = indexOfName(name)
+        if (targetIndex < 0) return null
+
+        val target = ordered[targetIndex]
+        if (target.transferable == transferable) return this
+
+        val updatedTarget = target.copy(transferable = transferable)
         val updated = ObjectArrayList(ordered)
         updated[targetIndex] = updatedTarget
 

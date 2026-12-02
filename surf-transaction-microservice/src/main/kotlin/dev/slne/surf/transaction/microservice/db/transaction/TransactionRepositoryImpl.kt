@@ -3,6 +3,8 @@ package dev.slne.surf.transaction.microservice.db.transaction
 import dev.slne.surf.api.core.util.SerializableError
 import dev.slne.surf.database.libs.org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
 import dev.slne.surf.transaction.api.transaction.*
+import dev.slne.surf.transaction.core.common.transaction.ExternalDepositResult
+import dev.slne.surf.transaction.core.common.transaction.ExternalDeposits
 import dev.slne.surf.transaction.core.common.transaction.TransactionImpl
 import dev.slne.surf.transaction.microservice.db.transaction.access.TransactionLifecycle
 import dev.slne.surf.transaction.microservice.db.transaction.access.TransactionReader
@@ -33,6 +35,23 @@ internal class TransactionRepositoryImpl : TransactionRepository {
             onInsufficientFunds = TransactionResult.ReceiverInsufficientFunds,
             onWritten = { TransactionResult.Success(it.single()) }
         )
+    }
+
+    override suspend fun persistExternalDeposit(
+        accountId: UUID,
+        currencyName: String,
+        amount: BigDecimal,
+        reference: String
+    ): ExternalDepositResult {
+        val normalizedReference = ExternalDeposits.normalizeReference(reference)
+        if (normalizedReference != reference || amount.signum() <= 0) {
+            return ExternalDepositResult.InvalidRequest(TransactionErrors.invalidExternalDeposit())
+        }
+
+        val transaction = ExternalDeposits.transaction(accountId, currencyName, amount, reference)
+        return reportUnexpectedAs(ExternalDepositResult::DatabaseError) {
+            writer.writeCommitted(listOf(transaction)).asExternalDepositResult(reference)
+        }
     }
 
     override suspend fun persistPendingTransaction(
@@ -147,6 +166,8 @@ private inline fun TransactionWriteResult.asTransactionResult(
 
     is TransactionWriteResult.CurrencyDisabled -> TransactionResult.CurrencyDisabled(currencyName)
 
+    is TransactionWriteResult.TransfersLocked -> TransactionResult.TransfersLocked(currencyName)
+
     is TransactionWriteResult.IdentifierConflict ->
         TransactionResult.DatabaseError(TransactionErrors.identifierConflict(identifier))
 
@@ -167,6 +188,9 @@ private inline fun TransactionWriteResult.asPendingResult(
     is TransactionWriteResult.CurrencyDisabled ->
         PendingTransactionResult.CurrencyDisabled(currencyName)
 
+    is TransactionWriteResult.TransfersLocked ->
+        PendingTransactionResult.TransfersLocked(currencyName)
+
     is TransactionWriteResult.IdentifierConflict -> PendingTransactionResult.InvalidRequest(
         TransactionErrors.identifierConflict(identifier)
     )
@@ -174,4 +198,34 @@ private inline fun TransactionWriteResult.asPendingResult(
     is TransactionWriteResult.ConstraintViolation -> PendingTransactionResult.InvalidRequest(
         TransactionErrors.constraintViolation(violation)
     )
+}
+
+/**
+ * Maps the write of an external deposit for [reference]. An identifier conflict means the
+ * reference was already used for a deposit with different data, since the identifier is derived
+ * from the reference alone.
+ */
+internal fun TransactionWriteResult.asExternalDepositResult(
+    reference: String
+): ExternalDepositResult = when (this) {
+    is TransactionWriteResult.Written -> if (replayed) {
+        ExternalDepositResult.AlreadyCredited(transactions.single())
+    } else {
+        ExternalDepositResult.Credited(transactions.single())
+    }
+
+    is TransactionWriteResult.IdentifierConflict -> ExternalDepositResult.ReferenceConflict(reference)
+
+    TransactionWriteResult.UnknownAccountOrCurrency ->
+        ExternalDepositResult.InvalidRequest(TransactionErrors.unknownAccountOrCurrency())
+
+    // External deposits bypass the disabled state and never debit or transfer; these outcomes
+    // can only result from a programming error and are reported as such.
+    TransactionWriteResult.InsufficientFunds,
+    is TransactionWriteResult.CurrencyDisabled,
+    is TransactionWriteResult.TransfersLocked ->
+        ExternalDepositResult.DatabaseError(TransactionErrors.unexpectedWriteOutcome(this))
+
+    is TransactionWriteResult.ConstraintViolation ->
+        ExternalDepositResult.DatabaseError(TransactionErrors.constraintViolation(violation))
 }

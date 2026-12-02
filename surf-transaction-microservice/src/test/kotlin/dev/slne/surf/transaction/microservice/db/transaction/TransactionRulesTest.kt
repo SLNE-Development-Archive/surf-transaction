@@ -266,6 +266,26 @@ class TransactionRulesTest {
         assertFalse(TransactionRules.rejectsDisabledCurrency(false, listOf(bypassing, bypassing)))
     }
 
+    @Test
+    fun `transfer lock rejects only writes that move money between accounts`() {
+        val sender = UUID.randomUUID()
+        val receiver = UUID.randomUUID()
+        val initiator = UUID.randomUUID()
+        val transfer = listOf(
+            transferTransaction(initiator, receiver, sender, "-10"),
+            transferTransaction(initiator, sender, receiver, "10")
+        )
+        val deposit = listOf(transaction(TransactionState.COMMITTED))
+        val withdrawal = listOf(
+            transaction(TransactionState.PENDING).copy(amount = BigDecimal("-10"))
+        )
+
+        assertTrue(TransactionRules.rejectsLockedTransfer(false, transfer))
+        assertFalse(TransactionRules.rejectsLockedTransfer(true, transfer))
+        assertFalse(TransactionRules.rejectsLockedTransfer(false, deposit))
+        assertFalse(TransactionRules.rejectsLockedTransfer(false, withdrawal))
+    }
+
     private fun committed(amount: String) = Entry(
         amount = BigDecimal(amount),
         state = TransactionState.COMMITTED,

@@ -1,6 +1,7 @@
 package dev.slne.surf.transaction.paper.commands.pay
 
 import dev.jorel.commandapi.CommandAPI
+import dev.jorel.commandapi.CommandAPIPaper
 import dev.jorel.commandapi.arguments.AsyncPlayerProfileArgument
 import dev.jorel.commandapi.kotlindsl.argument
 import dev.jorel.commandapi.kotlindsl.commandTree
@@ -52,6 +53,11 @@ private suspend fun pay(
     }
 
     val currency = Currency.default()
+    if (!currency.transferable) {
+        throw CommandAPIPaper.failWithAdventureComponent(
+            ClientComponents.CurrencyMessages.transfersLocked(currency)
+        )
+    }
 
     val receiverName = Components.usernameOrUuid(receiverUuid)
     val formattedAmount = currency.format(amount)
@@ -89,6 +95,10 @@ private suspend fun pay(
 
         is TransactionResult.CurrencyDisabled -> sender.sendMessage(
             ClientComponents.CurrencyMessages.disabled(currency)
+        )
+
+        is TransactionResult.TransfersLocked -> sender.sendMessage(
+            ClientComponents.CurrencyMessages.transfersLocked(currency)
         )
     }
 }

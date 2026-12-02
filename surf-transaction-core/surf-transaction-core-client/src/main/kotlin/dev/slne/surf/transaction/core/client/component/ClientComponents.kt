@@ -8,6 +8,7 @@ import dev.slne.surf.api.core.messages.builder.SurfComponentBuilder
 import dev.slne.surf.api.core.messages.pagination.Pagination
 import dev.slne.surf.transaction.api.currency.Currency
 import dev.slne.surf.transaction.core.common.component.Components
+import dev.slne.surf.transaction.core.common.transaction.ExternalDeposits
 import net.kyori.adventure.text.Component
 import java.math.BigDecimal
 import java.util.UUID
@@ -197,6 +198,72 @@ object ClientComponents {
         }
     }
 
+    object ExternalDeposit {
+        /**
+         * The message shown when an external deposit of [amount] was credited to [receiverUuid].
+         */
+        suspend fun credited(
+            currency: Currency,
+            amount: BigDecimal,
+            receiverUuid: UUID,
+            reference: String
+        ) = buildText {
+            appendSuccessPrefix()
+            appendAdminTag()
+
+            success("Du hast ")
+            append(currency.format(amount))
+            success(" an ")
+            variableValue(Components.usernameOrUuid(receiverUuid))
+            success(" gutgeschrieben (Referenz ")
+            variableValue(reference)
+            success(").")
+        }
+
+        /**
+         * The message shown when the external [reference] was already credited before.
+         */
+        fun alreadyCredited(reference: String) = buildText {
+            appendInfoPrefix()
+            appendAdminTag()
+
+            info("Die Referenz ")
+            variableValue(reference)
+            info(" wurde bereits gutgeschrieben. Es wurde nichts geändert.")
+        }
+
+        /**
+         * The error shown when the external [reference] was used for a different deposit.
+         */
+        fun referenceConflict(reference: String) = buildText {
+            appendErrorPrefix()
+            appendAdminTag()
+
+            error("Die Referenz ")
+            variableValue(reference)
+            error(" wurde bereits für eine andere Gutschrift (anderer Spieler, Betrag oder Währung) verwendet. Es wurde nichts geändert.")
+        }
+
+        /**
+         * The error shown when [input] is not a valid player UUID.
+         */
+        fun invalidUuid(input: String) = buildText {
+            appendErrorPrefix()
+            variableValue(input)
+            error(" ist keine gültige UUID.")
+        }
+
+        /**
+         * The error shown when [input] is not a valid external reference.
+         */
+        fun invalidReference(input: String) = buildText {
+            appendErrorPrefix()
+            error("Die Referenz ")
+            variableValue(input)
+            error(" ist ungültig (1-${ExternalDeposits.MAX_REFERENCE_LENGTH} Zeichen, keine Leerzeichen).")
+        }
+    }
+
     object CurrencyMessages {
         /**
          * The error shown when a currency with the same name already exists.
@@ -221,6 +288,16 @@ object ClientComponents {
             error("Die Währung ")
             append(currency)
             error(" ist deaktiviert.")
+        }
+
+        /**
+         * The error shown when a player tries to transfer a currency whose transfers are locked.
+         */
+        fun transfersLocked(currency: Currency) = buildText {
+            appendErrorPrefix()
+            error("Die Währung ")
+            append(currency)
+            error(" kann nicht an andere Spieler überwiesen werden.")
         }
 
         /**
@@ -251,6 +328,8 @@ object ClientComponents {
                             variableValue(currency.defaultCurrency)
                             variableKey(" Aktiviert: ")
                             variableValue(currency.enabled)
+                            variableKey(" Überweisbar: ")
+                            variableValue(currency.transferable)
                         }
                     )
                 }

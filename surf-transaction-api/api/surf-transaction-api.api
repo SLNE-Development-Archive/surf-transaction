@@ -127,6 +127,7 @@ public abstract interface class dev/slne/surf/transaction/api/currency/Currency 
 	public abstract fun getScale ()Ldev/slne/surf/transaction/api/currency/CurrencyScale;
 	public abstract fun getSymbol ()Ljava/lang/String;
 	public abstract fun getSymbolDisplay ()Lnet/kyori/adventure/text/Component;
+	public fun getTransferable ()Z
 }
 
 public final class dev/slne/surf/transaction/api/currency/Currency$Companion {
@@ -144,6 +145,7 @@ public final class dev/slne/surf/transaction/api/currency/Currency$DefaultImpls 
 	public static fun format (Ldev/slne/surf/transaction/api/currency/Currency;DLnet/kyori/adventure/text/format/TextColor;)Lnet/kyori/adventure/text/Component;
 	public static synthetic fun format$default (Ldev/slne/surf/transaction/api/currency/Currency;DLnet/kyori/adventure/text/format/TextColor;ILjava/lang/Object;)Lnet/kyori/adventure/text/Component;
 	public static synthetic fun format$default (Ldev/slne/surf/transaction/api/currency/Currency;Ljava/math/BigDecimal;Lnet/kyori/adventure/text/format/TextColor;ILjava/lang/Object;)Lnet/kyori/adventure/text/Component;
+	public static fun getTransferable (Ldev/slne/surf/transaction/api/currency/Currency;)Z
 }
 
 public final class dev/slne/surf/transaction/api/currency/CurrencyDisabledException : java/lang/RuntimeException {
@@ -329,6 +331,33 @@ public final synthetic class dev/slne/surf/transaction/api/transaction/PendingTr
 }
 
 public final class dev/slne/surf/transaction/api/transaction/PendingTransactionResult$TransferCreated$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/slne/surf/transaction/api/transaction/PendingTransactionResult$TransfersLocked : dev/slne/surf/transaction/api/transaction/PendingTransactionResult {
+	public static final field Companion Ldev/slne/surf/transaction/api/transaction/PendingTransactionResult$TransfersLocked$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/slne/surf/transaction/api/transaction/PendingTransactionResult$TransfersLocked;
+	public static synthetic fun copy$default (Ldev/slne/surf/transaction/api/transaction/PendingTransactionResult$TransfersLocked;Ljava/lang/String;ILjava/lang/Object;)Ldev/slne/surf/transaction/api/transaction/PendingTransactionResult$TransfersLocked;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCurrencyName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/slne/surf/transaction/api/transaction/PendingTransactionResult$TransfersLocked$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/slne/surf/transaction/api/transaction/PendingTransactionResult$TransfersLocked$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/slne/surf/transaction/api/transaction/PendingTransactionResult$TransfersLocked;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/slne/surf/transaction/api/transaction/PendingTransactionResult$TransfersLocked;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/slne/surf/transaction/api/transaction/PendingTransactionResult$TransfersLocked$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -648,6 +677,33 @@ public final synthetic class dev/slne/surf/transaction/api/transaction/Transacti
 }
 
 public final class dev/slne/surf/transaction/api/transaction/TransactionResult$TransferSuccess$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/slne/surf/transaction/api/transaction/TransactionResult$TransfersLocked : dev/slne/surf/transaction/api/transaction/TransactionResult {
+	public static final field Companion Ldev/slne/surf/transaction/api/transaction/TransactionResult$TransfersLocked$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/slne/surf/transaction/api/transaction/TransactionResult$TransfersLocked;
+	public static synthetic fun copy$default (Ldev/slne/surf/transaction/api/transaction/TransactionResult$TransfersLocked;Ljava/lang/String;ILjava/lang/Object;)Ldev/slne/surf/transaction/api/transaction/TransactionResult$TransfersLocked;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCurrencyName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/slne/surf/transaction/api/transaction/TransactionResult$TransfersLocked$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/slne/surf/transaction/api/transaction/TransactionResult$TransfersLocked$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/slne/surf/transaction/api/transaction/TransactionResult$TransfersLocked;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/slne/surf/transaction/api/transaction/TransactionResult$TransfersLocked;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/slne/surf/transaction/api/transaction/TransactionResult$TransfersLocked$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

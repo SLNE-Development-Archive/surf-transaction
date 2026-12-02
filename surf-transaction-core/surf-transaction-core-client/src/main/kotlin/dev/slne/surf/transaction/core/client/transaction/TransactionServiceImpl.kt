@@ -1,6 +1,7 @@
 package dev.slne.surf.transaction.core.client.transaction
 
 import com.google.auto.service.AutoService
+import dev.slne.surf.api.core.util.SerializableError
 import dev.slne.surf.rabbitmq.api.exception.SurfRabbitRequestTimeoutException
 import dev.slne.surf.transaction.api.account.Account
 import dev.slne.surf.transaction.api.currency.Currency
@@ -13,14 +14,18 @@ import dev.slne.surf.transaction.api.transaction.TransactionRollbackResult
 import dev.slne.surf.transaction.api.transaction.TransactionResult
 import dev.slne.surf.transaction.api.transaction.TransactionService
 import dev.slne.surf.transaction.api.transaction.data.TransactionData
+import dev.slne.surf.transaction.api.user.TransactionUser
 import dev.slne.surf.transaction.core.client.balance.BalanceCache
 import dev.slne.surf.transaction.core.client.currency.CurrencyServiceImpl
 import dev.slne.surf.transaction.core.client.rabbitApi
 import dev.slne.surf.transaction.core.common.protocol.transaction.balance.GetTransactionBalanceRequestPacket
 import dev.slne.surf.transaction.core.common.protocol.transaction.create.CreateTransactionRequestPacket
+import dev.slne.surf.transaction.core.common.protocol.transaction.externalDeposit.ExternalDepositRequestPacket
 import dev.slne.surf.transaction.core.common.protocol.transaction.transfer.TransferTransactionCreateRequestPacket
 import dev.slne.surf.transaction.core.common.rpc.TransactionRpcService
 import dev.slne.surf.transaction.core.common.transaction.CoreTransactionService
+import dev.slne.surf.transaction.core.common.transaction.ExternalDepositResult
+import dev.slne.surf.transaction.core.common.transaction.ExternalDeposits
 import dev.slne.surf.transaction.core.common.transaction.TransactionImpl
 import java.math.BigDecimal
 import java.util.*
@@ -107,6 +112,9 @@ class TransactionServiceImpl : CoreTransactionService {
     ): PendingTransactionResult {
         if (!ignoreDisabled && isDisabled(currency)) {
             return PendingTransactionResult.CurrencyDisabled(currency.name)
+        }
+        if (isTransferLocked(currency)) {
+            return PendingTransactionResult.TransfersLocked(currency.name)
         }
         val timeoutMillis = timeout.timeoutMillisOrNull()
             ?: return PendingTransactionResult.InvalidTimeout
@@ -203,6 +211,9 @@ class TransactionServiceImpl : CoreTransactionService {
         if (!ignoreDisabled && isDisabled(currency)) {
             return TransactionResult.CurrencyDisabled(currency.name)
         }
+        if (isTransferLocked(currency)) {
+            return TransactionResult.TransfersLocked(currency.name)
+        }
         val (senderTransaction, receiverTransaction) = createTransferTransactions(
             initiator,
             sender,
@@ -236,6 +247,52 @@ class TransactionServiceImpl : CoreTransactionService {
         if (currencyDisabled) throw CurrencyDisabledException(currency.name)
 
         return balance
+    }
+
+    /**
+     * Credits [amount] of [currency] to the default account of [playerUuid] at most once per
+     * external [reference] (e.g. a web shop transaction id).
+     *
+     * Works for offline players because the account is resolved by UUID. A repeated call with the
+     * same reference returns [ExternalDepositResult.AlreadyCredited] and changes nothing; the
+     * microservice enforces this with the unique transaction identifier, so it also holds across
+     * several microservice instances. Disabled currencies are credited anyway because the external
+     * payment has already been received.
+     */
+    suspend fun depositExternal(
+        playerUuid: UUID,
+        currency: Currency,
+        amount: BigDecimal,
+        reference: String
+    ): ExternalDepositResult {
+        val normalizedReference = ExternalDeposits.normalizeReference(reference)
+            ?: return ExternalDepositResult.InvalidRequest(
+                SerializableError(
+                    "INVALID_EXTERNAL_REFERENCE",
+                    "The external reference must be 1-${ExternalDeposits.MAX_REFERENCE_LENGTH} " +
+                            "characters without whitespace"
+                )
+            )
+        if (amount.signum() <= 0) {
+            return ExternalDepositResult.InvalidRequest(
+                SerializableError("INVALID_AMOUNT", "External deposits must be positive")
+            )
+        }
+
+        val account = TransactionUser.byUuid(playerUuid).getDefaultAccount()
+        val request = ExternalDepositRequestPacket(
+            accountId = account.accountId,
+            currencyName = currency.name,
+            amount = amount,
+            reference = normalizedReference
+        )
+        val (result) = rabbitApi.sendRequest(request)
+
+        if (result is ExternalDepositResult.Credited) {
+            BalanceCache.balancesChanged(listOf(result.transaction))
+        }
+
+        return result
     }
 
     override suspend fun commit(identifier: UUID): TransactionCommitResult =
@@ -308,6 +365,13 @@ class TransactionServiceImpl : CoreTransactionService {
      */
     private fun isDisabled(currency: Currency): Boolean =
         CurrencyServiceImpl.INSTANCE.getCurrencyByName(currency.name)?.enabled == false
+
+    /**
+     * Checks the local registry, which may lag behind the microservice; the microservice enforces
+     * the transfer lock authoritatively.
+     */
+    private fun isTransferLocked(currency: Currency): Boolean =
+        CurrencyServiceImpl.INSTANCE.getCurrencyByName(currency.name)?.transferable == false
 
     private fun Duration.timeoutMillisOrNull(): Long? =
         takeIf { it.isFinite() && it.isPositive() }

@@ -68,4 +68,14 @@ sealed class TransactionResult(val success: Boolean = false) {
      */
     @Serializable
     data class CurrencyDisabled(val currencyName: String) : TransactionResult()
+
+    /**
+     * Indicates that the currency does not allow transfers between accounts
+     * ([dev.slne.surf.transaction.api.currency.Currency.transferable] is `false`).
+     * Nothing was written.
+     *
+     * @param currencyName the technical name of the transfer-locked currency
+     */
+    @Serializable
+    data class TransfersLocked(val currencyName: String) : TransactionResult()
 }

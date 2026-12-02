@@ -15,6 +15,7 @@ import dev.slne.surf.transaction.microservice.handler.currency.CreateCurrencyHan
 import dev.slne.surf.transaction.microservice.handler.currency.FindAllCurrenciesAndCreateDefaultCurrencyIfMissingHandler
 import dev.slne.surf.transaction.microservice.handler.currency.MakeDefaultCurrencyHandler
 import dev.slne.surf.transaction.microservice.handler.currency.SetCurrencyEnabledHandler
+import dev.slne.surf.transaction.microservice.handler.currency.SetCurrencyTransferableHandler
 import dev.slne.surf.transaction.microservice.handler.transaction.*
 import dev.slne.surf.transaction.microservice.rpc.TransactionRpcServiceImpl
 import kotlinx.coroutines.*
@@ -54,11 +55,13 @@ class TransactionMicroservice : Microservice() {
         rabbitApi.registerRequestHandler(FindAllCurrenciesAndCreateDefaultCurrencyIfMissingHandler)
         rabbitApi.registerRequestHandler(MakeDefaultCurrencyHandler)
         rabbitApi.registerRequestHandler(SetCurrencyEnabledHandler)
+        rabbitApi.registerRequestHandler(SetCurrencyTransferableHandler)
 
         // Transaction
         rabbitApi.registerRequestHandler(GetTransactionBalanceHandler)
         rabbitApi.registerRequestHandler(CreateTransactionHandler)
         rabbitApi.registerRequestHandler(TransferTransactionCreateHandler)
+        rabbitApi.registerRequestHandler(ExternalDepositHandler)
         rabbitApi.registerRpcService<TransactionRpcService>(TransactionRpcServiceImpl)
 
         rabbitApi.freezeAndConnect()

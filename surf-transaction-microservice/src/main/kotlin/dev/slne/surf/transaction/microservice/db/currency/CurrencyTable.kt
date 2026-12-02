@@ -18,6 +18,9 @@ object CurrencyTable: AuditableLongIdTable("currencies") {
     val minimumAmount = decimal("minimum_amount", 20, 10)
     val enabled = bool("enabled").default(true)
 
+    /** Whether transfers between accounts are allowed; see [Currency.transferable]. */
+    val transferable = bool("transferable").default(true)
+
     init {
         check("currencies_default_must_be_enabled") {
             (enabled eq true) or (defaultCurrency eq false)

@@ -1,6 +1,7 @@
 package dev.slne.surf.transaction.microservice.db.transaction
 
 import dev.slne.surf.transaction.api.transaction.*
+import dev.slne.surf.transaction.core.common.transaction.ExternalDepositResult
 import dev.slne.surf.transaction.core.common.transaction.TransactionImpl
 import java.math.BigDecimal
 import java.util.*
@@ -17,6 +18,21 @@ interface TransactionRepository {
 
     /** Persists a single, immediately committed transaction. */
     suspend fun persistTransaction(transaction: TransactionImpl): TransactionResult
+
+    /**
+     * Credits [amount] to [accountId] at most once per external [reference].
+     *
+     * The identifier is derived from the reference
+     * ([dev.slne.surf.transaction.core.common.transaction.ExternalDeposits]), so the unique
+     * identifier constraint makes every further deposit with the same reference a no-op, also
+     * across concurrently running microservice instances.
+     */
+    suspend fun persistExternalDeposit(
+        accountId: UUID,
+        currencyName: String,
+        amount: BigDecimal,
+        reference: String
+    ): ExternalDepositResult
 
     /** Persists a single pending reservation that expires after [timeoutMillis]. */
     suspend fun persistPendingTransaction(
