@@ -4,7 +4,7 @@ import dev.slne.surf.api.core.messages.adventure.hasPermission
 import dev.slne.surf.api.minestom.command.dsl.anyExecutorSuspend
 import dev.slne.surf.api.minestom.command.dsl.commandTree
 import dev.slne.surf.api.minestom.command.dsl.playerExecutorSuspend
-import dev.slne.surf.core.api.minestom.command.argument.surfOfflinePlayerArgument
+import dev.slne.surf.core.api.minestom.command.argument.offlinePlayerArgument
 import dev.slne.surf.transaction.api.currency.Currency
 import dev.slne.surf.transaction.api.currency.CurrencyDisabledException
 import dev.slne.surf.transaction.api.user.TransactionUser
@@ -42,7 +42,7 @@ fun balanceCommand() = commandTree("balance") {
             )
         }
 
-        surfOfflinePlayerArgument("player") {
+        offlinePlayerArgument("player") {
             withPermission(TransactionPermissions.BALANCE_OTHER)
 
             anyExecutorSuspend { sender, args ->
